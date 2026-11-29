@@ -148,6 +148,30 @@ export function PartyOtpSection({ orderId }: PartyOtpSectionProps) {
         </Button>
       </div>
 
+      {/* 환불 불가 동의 — 구매자가 OTP를 처음 확인할 때(재구매는 승인 후 첫 확인) 받은 시각. 반품 판단 근거 */}
+      {info.refundConsents.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-caption-md font-semibold text-text-primary">환불 불가 동의</p>
+          <ul className="space-y-1">
+            {info.refundConsents.map((consent) => (
+              <li
+                key={consent.label}
+                className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-1.5"
+              >
+                <span className="text-caption-md text-text-secondary">{consent.label}</span>
+                {consent.agreedAt ? (
+                  <span className="text-caption-md tabular-nums text-text-primary">
+                    {formatDate(consent.agreedAt)}
+                  </span>
+                ) : (
+                  <Badge variant="gray">미동의</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* 발급 로그 — 발급·재발급 모두 1건씩 기록 (모든 발급이 횟수 차감) */}
       <div className="space-y-1.5">
         <p className="text-caption-md font-semibold text-text-primary">발급 로그</p>

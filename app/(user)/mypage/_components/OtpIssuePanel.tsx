@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils'
 import { PARTY_OTP_MAX_ISSUES } from '@/constants/app'
 import { useIssuePartyOtp } from '../_hooks/useIssuePartyOtp'
 import { useRequestOtpReset } from '../_hooks/useRequestOtpReset'
-import type { OtpIssueResult } from '../_types'
+import { OtpRefundConsentModal } from './OtpRefundConsentModal'
+import type { OtpIssueResult, OtpRefundConsentKind } from '../_types'
 
 const RING_RADIUS = 26
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
@@ -18,6 +19,8 @@ type OtpIssuePanelProps = {
   otpIssueCount: number
   /** 횟수 소진 후 재발급을 이미 요청했는지 (관리자가 초기화하면 false로 돌아감) */
   otpResetRequested: boolean
+  /** 발급 전에 받아야 하는 환불 불가 동의 (null이면 바로 발급) */
+  refundConsent: OtpRefundConsentKind | null
 }
 
 type OtpResetRequestProps = {
@@ -73,9 +76,12 @@ export function OtpIssuePanel({
   otpRegistered,
   otpIssueCount,
   otpResetRequested,
+  refundConsent,
 }: OtpIssuePanelProps) {
   const issueMutation = useIssuePartyOtp(applicationId)
   const [result, setResult] = useState<OtpIssueResult | null>(null)
+  // 환불 불가 동의 창 — 닫으면 아무것도 기록·발급되지 않고, [OTP 발급]을 다시 누르면 또 뜬다
+  const [consentOpen, setConsentOpen] = useState(false)
   // 코드 유효시간 만료 시각(ms) — expiresIn(초)을 수신 시점 기준 절대 시각으로 환산해 카운트다운
   const [codeExpiresAt, setCodeExpiresAt] = useState<number>(0)
   const [remaining, setRemaining] = useState<number>(0)
@@ -96,16 +102,37 @@ export function OtpIssuePanel({
     return () => clearInterval(id)
   }, [result, codeExpiresAt])
 
-  const handleIssue = async () => {
+  const issue = async (agreeNoRefund: boolean) => {
     try {
-      const res = await issueMutation.mutateAsync()
+      const res = await issueMutation.mutateAsync({ agreeNoRefund })
       setResult(res.data)
       setCodeExpiresAt(Date.now() + res.data.expiresIn * 1000)
+      setConsentOpen(false)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'OTP 발급에 실패했습니다.'
       toast.error(message)
+      setConsentOpen(false)
     }
   }
+
+  // 동의가 필요하면 먼저 안내 창을 띄우고, 이미 동의했으면 바로 발급
+  const handleIssue = () => {
+    if (refundConsent !== null) {
+      setConsentOpen(true)
+      return
+    }
+    void issue(false)
+  }
+
+  const consentModal =
+    consentOpen && refundConsent !== null ? (
+      <OtpRefundConsentModal
+        kind={refundConsent}
+        pending={issueMutation.isPending}
+        onClose={() => setConsentOpen(false)}
+        onAgree={() => void issue(true)}
+      />
+    ) : null
 
   const handleCopy = async () => {
     if (!result) return
@@ -145,6 +172,7 @@ export function OtpIssuePanel({
         <p className="text-caption-md text-text-muted">
           발급한 코드는 10분 동안 표시됩니다. 재발급 시 횟수가 1회 차감됩니다.
         </p>
+        {consentModal}
       </div>
     )
   }
@@ -224,6 +252,7 @@ export function OtpIssuePanel({
           발급 {result.remaining}회 남음 · 코드는 10분 동안 표시됩니다.
         </p>
       )}
+      {consentModal}
     </div>
   )
 }

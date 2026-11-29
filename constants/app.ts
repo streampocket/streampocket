@@ -69,6 +69,19 @@ export const GUIDE_PATH = "/guide";
 export const KAKAO_CHAT_URL = "http://pf.kakao.com/_MkxalX/chat";
 // 파티 OTP — 구매자당 최대 발급(차감) 횟수 (be/src/constants/party.ts와 동일 값 유지)
 export const PARTY_OTP_MAX_ISSUES = 3;
+// 파티 OTP 최초 확인(원 구매)·재구매 승인 후 첫 확인 때 받는 환불 불가 동의 안내.
+// 이용약관 제2조(열람 후 청약철회 제한)와 맞춘 문구 — "단순 변심" 한정, 장애 등은 약관대로
+export const OTP_REFUND_CONSENT_COPY = {
+  purchase: {
+    title: "OTP 확인 전 안내",
+    lead: "OTP 코드를 확인하면 서비스 이용이 시작된 것으로 봅니다.",
+  },
+  renewal: {
+    title: "재구매 기간 OTP 확인 전 안내",
+    lead: "재구매(기간 연장)하신 기간의 OTP를 확인하면 해당 기간 이용이 시작된 것으로 봅니다.",
+  },
+} as const;
+export const OTP_REFUND_TERMS_PATH = "/terms";
 // 마이페이지 구매내역 직행 경로 — 알림톡 링크 등 외부 진입점에서도 사용하므로 변경 금지
 export const USER_MYPAGE_PURCHASES_PATH = "/mypage?tab=purchases";
 export const NAVER_PAY_HISTORY_URL = "https://pay.naver.com/history?page=1";
