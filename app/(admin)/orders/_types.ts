@@ -22,6 +22,12 @@ export type PartyAutoAssignInfo = {
   credentials: PartyAccountCredentials | null
 }
 
+export type PartyOtpRefundConsent = {
+  /** '최초 구매' / '재구매 N차' */
+  label: string
+  agreedAt: string | null
+}
+
 export type PartyOtpInfo =
   | { linked: false }
   | {
@@ -32,6 +38,8 @@ export type PartyOtpInfo =
       maxIssues: number
       /** 구매자가 횟수 소진 후 마이페이지에서 재발급을 요청한 시각 — 횟수 초기화 시 null */
       resetRequestedAt: string | null
+      /** 구매자의 OTP 환불 불가 동의 — 최초 구매 + 현재 이용 중 승인 재구매 차수별 (agreedAt null = 미동의) */
+      refundConsents: PartyOtpRefundConsent[]
       logs: PartyOtpIssueLogItem[]
       autoAssign: PartyAutoAssignInfo
     }

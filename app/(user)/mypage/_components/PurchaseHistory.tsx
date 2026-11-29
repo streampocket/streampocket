@@ -142,6 +142,7 @@ function ApplicationCard({ application }: ApplicationCardProps) {
               otpRegistered={application.otpRegistered}
               otpIssueCount={application.otpIssueCount}
               otpResetRequested={application.otpResetRequestedAt !== null}
+              refundConsent={application.otpRefundConsent}
             />
           )}
 
