@@ -89,8 +89,9 @@ export function OtpResetRequestBell() {
         )}
       </button>
 
+      {/* 모바일(<640px)은 종 오른쪽에 시계가 있어 종 기준으로 펼치면 왼쪽이 화면 밖으로 잘린다 → 화면 기준(fixed, 좌우 16px)으로 띄운다 */}
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-card-bg shadow-lg">
+        <div className="absolute right-0 top-full z-40 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-card-bg shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:mt-0 max-sm:w-auto">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <p className="text-body-md font-semibold text-text-primary">OTP 재발급 요청 ({count})</p>
             {notificationState === 'default' && (
