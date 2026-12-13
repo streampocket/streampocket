@@ -20,7 +20,7 @@ import { QUERY_KEYS } from '@/constants/queryKeys'
 import { toast } from 'sonner'
 import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
-import { cn, formatDate } from '@/lib/utils'
+import { cn, formatDate, formatDateOnly } from '@/lib/utils'
 import { useUserProfile } from '@/hooks/useUserProfile'
 import { formatPoint, formatWon, payableAmount, usablePoint } from '@/lib/points'
 import type { OwnProduct, OwnProductStatus } from '@/types/domain'
@@ -183,7 +183,7 @@ export function OwnProductDetail({ id, initialProduct }: OwnProductDetailProps) 
                 {isPerMemberPeriod
                   ? '참여 시'
                   : product.startedAt
-                    ? new Date(product.startedAt).toLocaleDateString('ko-KR')
+                    ? formatDateOnly(product.startedAt)
                     : '참여 시 바로 시작'}
               </p>
             </div>
@@ -193,7 +193,7 @@ export function OwnProductDetail({ id, initialProduct }: OwnProductDetailProps) 
                 {isPerMemberPeriod
                   ? `참여일로부터 ${product.durationDays}일`
                   : product.partyExpiresAt
-                    ? new Date(product.partyExpiresAt).toLocaleDateString('ko-KR')
+                    ? formatDateOnly(product.partyExpiresAt)
                     : `시작일로부터 ${product.durationDays}일`}
               </p>
             </div>
