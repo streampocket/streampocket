@@ -464,6 +464,8 @@ export type OwnProduct = {
   partyType: PartyType
   durationMode: PartyDurationMode
   startedAt: string | null
+  /** 메인 노출 HOT 지정 시각 — null이면 일반. 카드에 HOT 배지, 메인에 우선 노출 */
+  hotAt: string | null
   leaderName: string
   currentPrice: number
   /** 신청 수수료 — 서버 상수를 그대로 받는다 (fe에 복제하면 값이 바뀔 때 갈라진다) */

@@ -16,7 +16,7 @@ import {
   LANDING_STEPS,
   LANDING_TRUST_ITEMS,
 } from '@/app/(landing)/_data'
-import { API_BASE_URL, USER_BRAND_NAME, USER_OG_IMAGE, USER_SITE_URL } from '@/constants/app'
+import { API_BASE_URL, MAIN_HOT_LIMIT, USER_BRAND_NAME, USER_OG_IMAGE, USER_SITE_URL } from '@/constants/app'
 import { OTT_ENGLISH_NAME_LIST } from '@/constants/ottNames'
 import { fetchLatestVideos } from '@/app/(landing)/_lib/fetchYoutubeRss'
 import { fetchLandingReviews } from '@/app/(landing)/_lib/fetchLandingReviews'
@@ -64,18 +64,22 @@ export const metadata: Metadata = {
   },
 }
 
-async function fetchPopularProducts(): Promise<OwnProduct[]> {
+async function fetchProductList(query: string): Promise<OwnProduct[] | null> {
   try {
-    const res = await fetch(
-      `${API_BASE_URL}/own/products?status=recruiting&limit=4`,
-      { next: { revalidate: 60 } },
-    )
-    if (!res.ok) return []
+    const res = await fetch(`${API_BASE_URL}/own/products?${query}`, { next: { revalidate: 60 } })
+    if (!res.ok) return null
     const json = await res.json() as { data: OwnProduct[] }
     return json.data
   } catch {
-    return []
+    return null
   }
+}
+
+async function fetchPopularProducts(): Promise<OwnProduct[]> {
+  const base = `status=recruiting&limit=${MAIN_HOT_LIMIT}`
+  // featured: 관리자가 HOT으로 지정한 파티를 먼저(체크 순), 남는 칸은 기본 정렬로 채운다.
+  // 실패 시(예: featured를 모르는 이전 백엔드 — 배포 순서가 엇갈린 몇 분) 기본 정렬로 한 번 더 받아 섹션이 비지 않게 한다.
+  return (await fetchProductList(`${base}&sort=featured`)) ?? (await fetchProductList(base)) ?? []
 }
 
 // dangerouslySetInnerHTML에 사용자 입력(JSON-LD reviewBody 등)이 포함되므로
