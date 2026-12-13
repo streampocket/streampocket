@@ -18,6 +18,7 @@ export function useAdminParties(params: AdminPartyListParams = {}) {
   const searchParams = new URLSearchParams()
   if (params.status) searchParams.set('status', params.status)
   if (params.search) searchParams.set('search', params.search)
+  if (params.hot) searchParams.set('hot', 'true')
   searchParams.set('page', String(params.page ?? 1))
   searchParams.set('pageSize', String(params.pageSize ?? 20))
 

@@ -14,6 +14,34 @@ type PartyTableProps = {
   totalPages: number
   onPageChange: (page: number) => void
   onViewDetail: (id: string) => void
+  onToggleHot: (id: string, hot: boolean) => void
+  isHotPending: boolean
+}
+
+// 메인 HOT 체크박스 — 모집중 파티만 지정 가능(해제는 언제나 가능)
+function HotCheckbox({
+  party,
+  disabled,
+  onToggle,
+}: {
+  party: OwnProduct
+  disabled: boolean
+  onToggle: (id: string, hot: boolean) => void
+}) {
+  // != null이 아니라 Boolean — hotAt 필드가 없는 응답(이전 백엔드)에서 undefined를 HOT으로 오인하지 않게
+  const checked = Boolean(party.hotAt)
+  const canCheck = party.status === 'recruiting'
+  return (
+    <input
+      type="checkbox"
+      checked={checked}
+      disabled={disabled || (!checked && !canCheck)}
+      onChange={(e) => onToggle(party.id, e.target.checked)}
+      aria-label={`${party.name} 메인 HOT ${checked ? '해제' : '지정'}`}
+      title={canCheck || checked ? '메인 페이지 HOT 노출' : '모집중 파티만 HOT으로 지정할 수 있습니다'}
+      className="h-4 w-4 cursor-pointer accent-orange-500 disabled:cursor-not-allowed disabled:opacity-40"
+    />
+  )
 }
 
 const STATUS_BADGE: Record<OwnProductStatus, { variant: BadgeVariant; label: string }> = {
@@ -42,6 +70,8 @@ export function PartyTable({
   totalPages,
   onPageChange,
   onViewDetail,
+  onToggleHot,
+  isHotPending,
 }: PartyTableProps) {
   if (parties.length === 0) {
     return (
@@ -63,6 +93,7 @@ export function PartyTable({
           <table className="w-full">
             <thead>
               <tr className="border-b border-border text-left">
+                <th className="text-caption-md px-4 py-3 font-medium whitespace-nowrap text-text-muted">메인</th>
                 <th className="text-caption-md px-4 py-3 font-medium text-text-muted">파티명</th>
                 <th className="text-caption-md px-4 py-3 font-medium text-text-muted">카테고리</th>
                 <th className="text-caption-md px-4 py-3 font-medium text-text-muted">타입</th>
@@ -85,6 +116,9 @@ export function PartyTable({
                     key={party.id}
                     className="border-b border-border transition-colors hover:bg-gray-50"
                   >
+                    <td className="px-4 py-3">
+                      <HotCheckbox party={party} disabled={isHotPending} onToggle={onToggleHot} />
+                    </td>
                     <td className="text-body-md px-4 py-3 font-medium text-text-primary">
                       {party.name}
                     </td>
@@ -143,32 +177,38 @@ export function PartyTable({
             const typeBadge = PARTY_TYPE_META[party.partyType] ?? PARTY_TYPE_META.shared
             const durationBadge = PARTY_DURATION_MODE_META[party.durationMode] ?? PARTY_DURATION_MODE_META.countdown
             return (
-              <button
-                key={party.id}
-                type="button"
-                onClick={() => onViewDetail(party.id)}
-                className="w-full rounded-lg border border-border bg-card-bg p-4 text-left transition-colors hover:bg-gray-50"
-              >
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="text-body-md font-medium text-text-primary">{party.name}</span>
-                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-                    <Badge variant={typeBadge.variant}>{typeBadge.label}</Badge>
-                    <Badge variant={durationBadge.variant}>{durationBadge.label}</Badge>
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
+              // 카드가 <button>이라 체크박스를 안에 넣을 수 없어(대화형 요소 중첩 금지) 카드 아래 줄에 둔다
+              <div key={party.id} className="overflow-hidden rounded-lg border border-border bg-card-bg">
+                <button
+                  type="button"
+                  onClick={() => onViewDetail(party.id)}
+                  className="w-full p-4 text-left transition-colors hover:bg-gray-50"
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-body-md font-medium text-text-primary">{party.name}</span>
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                      <Badge variant={typeBadge.variant}>{typeBadge.label}</Badge>
+                      <Badge variant={durationBadge.variant}>{durationBadge.label}</Badge>
+                      <Badge variant={badge.variant}>{badge.label}</Badge>
+                    </div>
                   </div>
-                </div>
-                <p className="text-caption-md text-text-secondary">
-                  {party.category.name} · {party.leaderName}
-                </p>
-                <p className="text-caption-md mt-1 text-text-secondary">
-                  {party.currentPrice != null && party.currentPrice < party.price
-                    ? `${formatPrice(party.currentPrice)}원(원가 ${formatPrice(party.price)}원)`
-                    : `${formatPrice(party.price)}원`} · {party.filledSlots}/{party.totalSlots}명
-                </p>
-                <p className="text-caption-sm mt-1 text-text-muted">
-                  {formatDate(party.createdAt)}
-                </p>
-              </button>
+                  <p className="text-caption-md text-text-secondary">
+                    {party.category.name} · {party.leaderName}
+                  </p>
+                  <p className="text-caption-md mt-1 text-text-secondary">
+                    {party.currentPrice != null && party.currentPrice < party.price
+                      ? `${formatPrice(party.currentPrice)}원(원가 ${formatPrice(party.price)}원)`
+                      : `${formatPrice(party.price)}원`} · {party.filledSlots}/{party.totalSlots}명
+                  </p>
+                  <p className="text-caption-sm mt-1 text-text-muted">
+                    {formatDate(party.createdAt)}
+                  </p>
+                </button>
+                <label className="text-caption-md flex cursor-pointer items-center gap-2 border-t border-border px-4 py-2 text-text-secondary">
+                  <HotCheckbox party={party} disabled={isHotPending} onToggle={onToggleHot} />
+                  🔥 메인 HOT
+                </label>
+              </div>
             )
           })}
         </div>

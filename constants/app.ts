@@ -9,6 +9,9 @@ export const MANUAL_PRICE_DISCOUNT_RATE = 0.05;
 export const PAGE_SIZE = 20;
 export const PRODUCTS_PAGE_SIZE = 100;
 
+/** 메인 "지금 많이 보는 파티" 칸 수 = 관리자 HOT 지정 최대 개수 (백엔드 PARTY_HOT_LIMIT와 같은 값) */
+export const MAIN_HOT_LIMIT = 4;
+
 /** 멀티스토어 — 상품관리 스토어 필터 옵션 (value는 Prisma Store enum과 일치) */
 export const STORES = [
   { value: "streampocket", label: "스트림포켓" },

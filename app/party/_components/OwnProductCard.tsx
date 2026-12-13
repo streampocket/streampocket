@@ -37,7 +37,17 @@ export function OwnProductCard({ product }: OwnProductCardProps) {
         )}
       >
         {/* 이미지 영역 */}
-        <div className="flex items-center justify-center bg-gray-50 p-4">
+        <div className="relative flex items-center justify-center bg-gray-50 p-4">
+          {/* 관리자 지정 HOT — 배지 줄은 이미 길어(모바일 줄바꿈) 비어 있는 이미지 모서리에 겹쳐 둔다.
+              노랑 "바로 시청 가능"과 구분되게 빨강→주황 그라데이션 */}
+          {product.hotAt && (
+            <Badge
+              variant="red"
+              className="absolute top-2 left-2 bg-linear-to-r from-red-500 to-orange-400 text-white shadow-sm"
+            >
+              🔥 HOT
+            </Badge>
+          )}
           {product.imagePath ? (
             <div className="relative h-16 w-16">
               {/* 정적 OTT 이미지는 256px로 미리 압축돼 있어 추가 변환이 불필요 (Vercel 변환 쿼터 절약) */}
