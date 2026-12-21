@@ -11,6 +11,7 @@ import {
   fetchOwnCategoriesServer,
   fetchOwnProductsLiteServer,
   fetchReviewsServer,
+  REVIEW_LIST_REVALIDATE_SECONDS,
 } from '@/lib/reviewServerApi'
 import { ReviewCard } from '@/components/own/ReviewCard'
 import { ReviewFilters } from './_components/ReviewFilters'
@@ -68,7 +69,10 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
   const productId = sp.productId || undefined
 
   const [list, categories, products] = await Promise.all([
-    fetchReviewsServer({ categoryId, productId, sort, page, pageSize: REVIEW_PAGE_SIZE }),
+    fetchReviewsServer(
+      { categoryId, productId, sort, page, pageSize: REVIEW_PAGE_SIZE },
+      { revalidateSeconds: REVIEW_LIST_REVALIDATE_SECONDS },
+    ),
     fetchOwnCategoriesServer(),
     fetchOwnProductsLiteServer(categoryId),
   ])
@@ -133,9 +137,10 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
           아직 등록된 리뷰가 없어요.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        // 1200px 이하는 리스트형(한 줄에 리뷰 하나), 초과는 카드 3열 — ReviewCard의 분기 기준과 같아야 한다
+        <div className="grid grid-cols-1 gap-3 min-[1201px]:grid-cols-3 min-[1201px]:gap-4">
           {list.items.map((review) => (
-            <ReviewCard key={review.id} review={review} />
+            <ReviewCard key={review.id} review={review} variant="responsiveList" />
           ))}
         </div>
       )}
