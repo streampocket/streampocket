@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { API_BASE_URL } from '@/constants/app'
+import { API_BASE_URL, UUID_PATTERN } from '@/constants/app'
 import type { OwnCategory, OwnProduct } from '@/types/domain'
 
 type DetailResponse = {
@@ -19,8 +19,13 @@ type CategoriesResponse = {
  *
  * `cache()`로 감싸는 이유: `generateMetadata`와 페이지 본문이 각각 호출해 같은 요청에서
  * fetch가 두 번 나가고 있었다. 같은 요청 안에서만 dedupe하므로 실시간성은 그대로다.
+ *
+ * `null`은 "없는 파티"(형식이 아닌 id, be 404)일 때만 돌려준다 — 호출측은 이를 404로 처리한다.
+ * be 장애·네트워크 오류는 throw해서 error 화면으로 보낸다. 일시 장애를 404로 내보내면
+ * 정상 파티가 검색 색인에서 빠질 수 있기 때문이다.
  */
 export const fetchOwnProductServer = cache(async (id: string): Promise<OwnProduct | null> => {
+  if (!UUID_PATTERN.test(id)) return null
   const res = await fetch(`${API_BASE_URL}/own/products/${id}`, { cache: 'no-store' })
   if (res.status === 404) return null
   if (!res.ok) {

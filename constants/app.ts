@@ -167,6 +167,9 @@ export const NAVER_API_BASE_URL = "https://api.commerce.naver.com/external";
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+// DB id(Prisma uuid) 형식 — 형식이 아닌 주소는 be를 부르지 않고 바로 404로 보낸다 (be는 Zod uuid 검증으로 400을 준다)
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const REVIEW_PAGE_SIZE = 12;
 export const REVIEW_ADMIN_PAGE_SIZE = 20;
 export const REVIEW_CONTENT_MAX_LENGTH = 2000;

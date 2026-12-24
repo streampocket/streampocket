@@ -12,18 +12,27 @@ type PartySitemapItem = SitemapItem & {
 }
 
 /**
- * 파티 전체(마감·만료 포함)를 sitemap에 넣는다.
+ * 파티 목록 — 모집중·마감(이용 중) 파티만 sitemap에 넣고, 만료(`expired`)는 뺀다.
  *
  * 2026-08에 마감 파티를 noindex로 돌리고 sitemap에서도 뺐더니, 파티가 정원이 차서
- * 재생성되는 구조(월 ~900개) 때문에 색인된 페이지가 계속 빠져나갔다. 마감 파티도
- * 페이지가 살아 있고(모집 마감 안내 + 모집중 보기 버튼) 검색 유입 창구로 쓰이므로,
- * 재크롤 경로를 열어두려면 sitemap에 있어야 한다.
+ * 재생성되는 구조(월 ~900개) 때문에 색인된 페이지가 계속 빠져나갔다. 그래서 마감(이용 중)
+ * 파티는 계속 sitemap에 두고 색인을 유지한다.
  *
+ * 만료 파티는 상세 페이지가 같은 OTT 랜딩으로 영구 이동(308)하므로 sitemap에 두지 않는다
+ * (이동하는 주소를 sitemap에 넣으면 서치 콘솔 경고가 난다). be 경량 엔드포인트도 만료를 빼고
+ * 주지만, be 배포가 늦거나 폴백 경로를 탈 때를 위해 여기서도 한 번 더 거른다.
+ */
+async function fetchPartyItems(): Promise<PartySitemapItem[]> {
+  const items = await fetchAllPartyItems()
+  return items.filter((party) => party.status !== 'expired')
+}
+
+/**
  * `/own/products`(전체 필드 + category)는 응답이 3MB에 달해 sitemap 전용 경량
  * 엔드포인트를 쓴다. be 배포가 늦어 404가 오면 파티 URL이 통째로 사라지므로
  * 기존 엔드포인트로 폴백한다.
  */
-async function fetchPartyItems(): Promise<PartySitemapItem[]> {
+async function fetchAllPartyItems(): Promise<PartySitemapItem[]> {
   try {
     const res = await fetch(`${API_BASE_URL}/own/products/sitemap`, {
       next: { revalidate: 3600 },
