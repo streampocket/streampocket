@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { USER_BRAND_NAME, USER_OG_IMAGE, USER_SITE_URL } from '@/constants/app'
+import { findOttByLabel } from '@/constants/ottCatalog'
 import { getOttEnglishName, withOttEnglishName } from '@/constants/ottNames'
 import { fetchOwnProductServer } from '@/lib/ownProductServerApi'
+import { formatMonthDay } from '@/lib/utils'
+import type { OwnProduct } from '@/types/domain'
 import { OwnProductDetail } from './_components/OwnProductDetail'
 
 type PageProps = {
@@ -20,20 +24,46 @@ function absoluteImageUrl(path: string | null): string | null {
   return path.startsWith('http') ? path : `${USER_SITE_URL}${path}`
 }
 
+/**
+ * 페이지로 보여줄 파티를 가져온다. 보여줄 수 없으면 여기서 응답을 끝낸다.
+ *
+ * - 없는 파티(형식이 아닌 id, 삭제, be 404) → `notFound()` — 실제 404 응답.
+ *   예전에는 모든 실패를 "파티를 찾을 수 없습니다" 200으로 내보내 soft 404가 됐다.
+ * - 만료(`expired`) 파티 → 같은 OTT 랜딩(`/ott/{slug}`)으로 영구 이동(308).
+ *   파티는 정원이 차면 재생성되는 구조(월 ~900개)라 만료 페이지가 끝없이 쌓여
+ *   크롤 예산을 잡아먹었다. 이동하면 쌓인 주소의 가치가 실제 유입이 나오는 OTT 랜딩으로 모이고,
+ *   방문자는 지금 모집중인 파티를 바로 본다. (네이버 URL 검사에서 308을 "완전 이전"으로 인식함을 확인)
+ *   재구매 승인으로 다시 `closed`가 되면 상태만 보므로 자동으로 페이지가 돌아온다.
+ * - 마감(`closed`, 이용 중) 파티는 그대로 보여주고 noindex도 붙이지 않는다.
+ *   2026-08에 마감 파티에 noindex를 넣었다가 네이버 색인이 빠져 유입이 급감했다.
+ *   마감 안내 박스(OwnProductDetail)가 모집중 파티로 안내한다.
+ * - be 장애·네트워크 오류는 fetch가 throw → `app/party/error.tsx`가 처리한다.
+ *
+ * `generateMetadata`와 본문이 같이 부르며, fetch는 `cache()`로 요청당 한 번만 나간다.
+ */
+async function loadPartyOrExit(id: string): Promise<OwnProduct> {
+  const product = await fetchOwnProductServer(id)
+  if (!product) notFound()
+  if (product.status === 'expired') {
+    const ott = findOttByLabel(product.name)
+    permanentRedirect(ott ? `/ott/${ott.slug}` : '/party')
+  }
+  return product
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params
-  const product = await fetchOwnProductServer(id).catch(() => null)
-  if (!product) {
-    // 레이아웃 template('%s | OTTALL')이 접미사를 붙이므로 접미사 없이 반환
-    return { title: '파티 상세' }
-  }
+  const product = await loadPartyOrExit(id)
 
   const remaining = Math.max(0, product.totalSlots - product.filledSlots)
-  const priceText = product.currentPrice.toLocaleString('ko-KR')
+  // 제목·설명에는 생성 시 정한 가격(price)을 쓴다. 현재가(currentPrice)는 기간 차감으로 매일 바뀌고
+  // 0원까지 내려가 "월 0원" 제목과 제목 흔들림을 만들었다. 실제 결제액은 본문·JSON-LD가 보여준다.
+  const priceText = product.price.toLocaleString('ko-KR')
   const englishName = getOttEnglishName(product.name)
   const displayName = withOttEnglishName(product.name)
+  // 같은 OTT·같은 가격 파티끼리 제목이 겹치지 않도록 모집 시작일(KST)을 붙인다.
   // 레이아웃 title.template('%s | OTTALL')이 접미사를 자동 부착하므로 page는 접미사 없이 반환
-  const pageTitle = `${displayName} 파티 월 ${priceText}원`
+  const pageTitle = `${displayName} 파티 월 ${priceText}원 · ${formatMonthDay(product.createdAt)} 모집`
   const ogTitle = `${pageTitle} | ${USER_BRAND_NAME}`
   const slotText =
     product.status === 'recruiting' && remaining > 0
@@ -64,14 +94,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: pageTitle,
     description,
     keywords,
-    // 마감·만료 파티에도 noindex를 붙이지 않는다.
-    //
-    // 2026-08에 "사이트 안에서 못 찾는 페이지는 색인 제외"라는 판단으로 noindex를 넣었는데,
-    // 파티는 정원이 차면 관리자가 재생성하는 구조라(월 ~900개) 색인된 페이지가 계속 빠져나갔다.
-    // 네이버 서치어드바이저에 "meta robots으로 색인 제외"가 쌓여 검색 유입이 급감했다.
-    //
-    // 마감 파티로 들어온 방문자는 OwnProductDetail의 마감 안내 박스가 모집중 파티로 안내하므로
-    // 색인을 유지해도 빈손으로 돌아가지 않는다. 상세는 sitemap에도 계속 넣어 재크롤을 유도한다.
     // utm 등 쿼리 변형 주소를 대표 주소 하나로 통합 (중복 색인 방지)
     alternates: { canonical: `${USER_SITE_URL}/party/${product.id}` },
     openGraph: {
@@ -92,11 +114,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductDetailPage({ params }: PageProps) {
   const { id } = await params
-  const product = await fetchOwnProductServer(id).catch(() => null)
+  const product = await loadPartyOrExit(id)
 
-  const jsonLdImage = product && absoluteImageUrl(product.imagePath)
-  const jsonLdEnglishName = product && getOttEnglishName(product.name)
-  const jsonLd = product && {
+  const jsonLdImage = absoluteImageUrl(product.imagePath)
+  const jsonLdEnglishName = getOttEnglishName(product.name)
+  const isRecruiting = product.status === 'recruiting'
+  const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
@@ -108,24 +131,20 @@ export default async function ProductDetailPage({ params }: PageProps) {
       : {}),
     offers: {
       '@type': 'Offer',
-      price: product.currentPrice,
+      // 모집중이면 지금 결제하는 금액(현재가), 마감이면 정한 가격 — 마감 파티의 현재가는 0원까지 내려간다
+      price: isRecruiting ? product.currentPrice : product.price,
       priceCurrency: 'KRW',
-      availability:
-        product.status === 'recruiting'
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/OutOfStock',
+      availability: isRecruiting ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       url: `${USER_SITE_URL}/party/${product.id}`,
     },
   }
 
   return (
     <section className="py-4">
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-        />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       {/* 서버가 JSON-LD를 만들며 이미 가져온 파티를 그대로 넘긴다 —
           서버 렌더 HTML에 실제 내용이 담기고 클라이언트의 중복 호출이 사라진다 */}
       <OwnProductDetail id={id} initialProduct={product} />
