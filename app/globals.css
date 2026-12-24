@@ -73,6 +73,16 @@
   --color-badge-teal-text: #0f766e;
   --color-badge-orange-bg: #ffedd5;
   --color-badge-orange-text: #c2410c;
+
+  /* 메인 리뷰 자동 흐름 — 같은 목록 2벌을 이어 붙인 트랙을 절반(-50%)만큼 밀면 처음과 같은 모습이라 끊김 없이 반복된다.
+     재생 시간은 리뷰 개수에 비례해 컴포넌트가 animation-duration 인라인으로 덮어쓴다 (ReviewMarquee) */
+  --animate-review-marquee: review-marquee 60s linear infinite;
+
+  @keyframes review-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 /* =========================

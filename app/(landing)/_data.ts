@@ -18,7 +18,9 @@ export const LANDING_REVIEWS_SUBHEADING =
   '실제 OTTALL 파티에 참여한 회원들이 남긴 별점과 솔직한 후기예요.'
 export const LANDING_REVIEWS_EMPTY = '아직 등록된 리뷰가 없어요.'
 export const LANDING_REVIEWS_MORE_LABEL = '리뷰 더보기 →'
-export const LANDING_REVIEWS_LIMIT = 5
+export const LANDING_REVIEWS_LIMIT = 12
+/** 자동 흐름 속도 — 카드 1장이 지나가는 데 걸리는 초. 한 바퀴 = 리뷰 수 × 이 값 (개수가 바뀌어도 속도 일정) */
+export const LANDING_REVIEWS_MARQUEE_SECONDS_PER_CARD = 5
 
 export const LANDING_NAV_ITEMS: LandingNavItem[] = [
   { href: '/party', label: '전체 파티' },
