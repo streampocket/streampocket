@@ -10,10 +10,11 @@ import {
 } from '@/lib/ownProductServerApi'
 import { fetchReviewsServer } from '@/lib/reviewServerApi'
 import { OwnProductCard } from '@/app/party/_components/OwnProductCard'
-import { ReviewCard } from '@/components/own/ReviewCard'
+import { ReviewGrid } from '@/components/own/ReviewGrid'
 import type { OwnProduct, OwnReview } from '@/types/domain'
 
-const REVIEW_PREVIEW_COUNT = 5
+// 1200px 초과에서 카드 3열 × 2줄이 꽉 차는 개수 (5개면 둘째 줄에 빈칸이 남는다)
+const REVIEW_PREVIEW_COUNT = 6
 
 type PageProps = {
   params: Promise<{ slug: string }>
@@ -202,7 +203,8 @@ export default async function OttLandingPage({ params }: PageProps) {
         </div>
 
         {products.length === 0 ? (
-          <div className="space-y-3 rounded-lg bg-gray-50 p-6 text-center">
+          // 레이아웃 배경이 gray-50이라 같은 색 박스는 묻힌다 — 흰 카드로 띄운다
+          <div className="space-y-3 rounded-lg border border-border bg-card-bg p-6 text-center">
             <p className="text-body-md text-text-secondary">
               지금은 모집중인 {ott.label} 파티가 없습니다. 새 파티가 열리면 바로 참여할 수 있습니다.
             </p>
@@ -231,16 +233,13 @@ export default async function OttLandingPage({ params }: PageProps) {
               후기 더보기
             </Link>
           </div>
-          <div className="space-y-3">
-            {reviews.map((review) => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-          </div>
+          {/* /reviews와 같은 반응형 — 1200px 이하 리스트형, 초과 카드 3열 */}
+          <ReviewGrid reviews={reviews} />
         </div>
       )}
 
       {/* 이용 안내 */}
-      <div className="space-y-2 rounded-lg border border-border p-4">
+      <div className="space-y-2 rounded-lg border border-border bg-card-bg p-4">
         <h2 className="text-heading-sm text-text-primary">이용 안내</h2>
         <ul className="list-disc space-y-1 pl-5 text-body-md text-text-secondary">
           <li>파티에 참여하면 관리자가 계정을 배정하고 로그인 정보를 안내합니다.</li>

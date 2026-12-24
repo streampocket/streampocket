@@ -13,7 +13,7 @@ import {
   fetchReviewsServer,
   REVIEW_LIST_REVALIDATE_SECONDS,
 } from '@/lib/reviewServerApi'
-import { ReviewCard } from '@/components/own/ReviewCard'
+import { ReviewGrid } from '@/components/own/ReviewGrid'
 import { ReviewFilters } from './_components/ReviewFilters'
 import { ReviewPagination } from './_components/ReviewPagination'
 
@@ -137,12 +137,8 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
           아직 등록된 리뷰가 없어요.
         </div>
       ) : (
-        // 1200px 이하는 리스트형(한 줄에 리뷰 하나), 초과는 카드 3열 — ReviewCard의 분기 기준과 같아야 한다
-        <div className="grid grid-cols-1 gap-3 min-[1201px]:grid-cols-3 min-[1201px]:gap-4">
-          {list.items.map((review) => (
-            <ReviewCard key={review.id} review={review} variant="responsiveList" />
-          ))}
-        </div>
+        // 1200px 이하는 리스트형(한 줄에 리뷰 하나), 초과는 카드 3열 — /ott 랜딩과 같은 그리드
+        <ReviewGrid reviews={list.items} />
       )}
 
       <ReviewPagination page={list.page} totalPages={list.totalPages} buildHref={buildHref} />
