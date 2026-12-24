@@ -3,9 +3,11 @@ import { ReviewCard } from '@/components/own/ReviewCard'
 import {
   LANDING_REVIEWS_EMPTY,
   LANDING_REVIEWS_HEADING,
+  LANDING_REVIEWS_MARQUEE_SECONDS_PER_CARD,
   LANDING_REVIEWS_MORE_LABEL,
   LANDING_REVIEWS_SUBHEADING,
 } from '@/app/(landing)/_data'
+import { ReviewMarquee } from '@/app/(landing)/_components/ReviewMarquee'
 import type { OwnReview } from '@/types/domain'
 
 type ReviewsSectionProps = {
@@ -30,12 +32,19 @@ export function ReviewsSection({ reviews, sectionId }: ReviewsSectionProps) {
           </div>
         ) : (
           <>
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {reviews.map((review) => (
-                <ReviewCard key={review.id} review={review} />
-              ))}
+            <div className="mt-4">
+              <ReviewMarquee
+                durationSeconds={reviews.length * LANDING_REVIEWS_MARQUEE_SECONDS_PER_CARD}
+              >
+                {reviews.map((review) => (
+                  // 간격은 gap이 아닌 pr로 — 목록 2벌이 -50%에서 정확히 이어지게
+                  <li key={review.id} className="shrink-0 pr-4">
+                    <ReviewCard review={review} variant="compact" />
+                  </li>
+                ))}
+              </ReviewMarquee>
             </div>
-            <div className="mt-6 flex justify-center">
+            <div className="mt-4 flex justify-center">
               <Link
                 href="/reviews"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
